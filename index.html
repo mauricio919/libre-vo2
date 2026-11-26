@@ -46,8 +46,9 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+    /* Aceleración por hardware para movimiento fluido de carrusel */
     #card-viewer {
-      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+      will-change: transform, opacity;
     }
   </style>
 </head>
@@ -105,26 +106,28 @@
         <button onclick="filtrarMazo('Favoritas')" data-filtro="Favoritas" class="filtro-btn whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 transition">★ Favoritas</button>
       </div>
 
-      <!-- Visor Táctil de Tarjeta (Soporta Swipe en iOS y Android) -->
-      <div id="card-viewer" class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80 min-h-[260px] flex flex-col justify-between relative overflow-hidden">
-        <div>
-          <div class="flex items-center justify-between mb-4">
-            <div class="flex items-center gap-2">
-              <span id="card-mazo" class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700"></span>
-              <span id="card-tag" class="text-xs font-medium text-slate-400"></span>
+      <!-- Contenedor con overflow-hidden para el efecto carrusel -->
+      <div class="overflow-hidden rounded-3xl">
+        <div id="card-viewer" class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80 min-h-[260px] flex flex-col justify-between relative">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div class="flex items-center gap-2">
+                <span id="card-mazo" class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700"></span>
+                <span id="card-tag" class="text-xs font-medium text-slate-400"></span>
+              </div>
+              <button onclick="toggleFavoritaActual()" id="btn-fav" class="text-2xl leading-none text-slate-300 active:scale-125 transition-transform">
+                ★
+              </button>
             </div>
-            <button onclick="toggleFavoritaActual()" id="btn-fav" class="text-2xl leading-none text-slate-300 active:scale-125 transition-transform">
-              ★
-            </button>
+            <h2 id="card-title" class="text-xl font-extrabold text-slate-900 mb-3 leading-snug"></h2>
+            <p id="card-text" class="text-slate-600 text-sm leading-relaxed"></p>
           </div>
-          <h2 id="card-title" class="text-xl font-extrabold text-slate-900 mb-3 leading-snug"></h2>
-          <p id="card-text" class="text-slate-600 text-sm leading-relaxed"></p>
-        </div>
 
-        <div class="pt-5 mt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400 font-medium">
-          <span id="card-counter">1 / 48</span>
-          <span class="text-[11px] text-slate-300">Desliza ↔ para cambiar</span>
-          <span id="card-id-label">#1</span>
+          <div class="pt-5 mt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400 font-medium">
+            <span id="card-counter">1 / 48</span>
+            <span class="text-[11px] text-slate-300">Desliza ↔ para cambiar</span>
+            <span id="card-id-label">#1</span>
+          </div>
         </div>
       </div>
 
@@ -506,13 +509,14 @@
 
     let filtroActual = 'Todas';
     let indiceTarjetaActual = 0;
+    let animandoTarjeta = false;
 
     function guardarEstado() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
     // =========================================================================
-    // 4. NAVEGACIÓN Y GESTOS TÁCTILES (SWIPE iOS/ANDROID)
+    // 4. NAVEGACIÓN Y CARRUSEL TÁCTIL FLUIDO (SWIPE REAL)
     // =========================================================================
     function cambiarTab(tabId) {
       vibrar(10);
@@ -557,7 +561,40 @@
       }
     }
 
-    // Gesto Swipe optimizado para Safari iOS y Android
+    // Transición tipo Carrusel: Sale hacia un lado y entra la nueva por el opuesto
+    function transicionCarrusel(direccion, callbackCambio) {
+      if (animandoTarjeta) return;
+      animandoTarjeta = true;
+      const card = document.getElementById('card-viewer');
+
+      // 1. La tarjeta actual sale completa hacia izquierda (-105%) o derecha (105%)
+      const salidaX = direccion > 0 ? '-105%' : '105%';
+      const entradaX = direccion > 0 ? '105%' : '-105%';
+
+      card.style.transition = 'transform 0.18s cubic-bezier(0.4, 0, 1, 1), opacity 0.18s ease';
+      card.style.transform = `translateX(${salidaX})`;
+      card.style.opacity = '0.2';
+
+      setTimeout(() => {
+        // 2. Cambiar el texto y mover la tarjeta al lado opuesto sin transición
+        callbackCambio();
+        card.style.transition = 'none';
+        card.style.transform = `translateX(${entradaX})`;
+
+        // Forzar repintado del navegador
+        void card.offsetWidth;
+
+        // 3. Deslizar la tarjeta nueva suavemente hacia el centro
+        card.style.transition = 'transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease';
+        card.style.transform = 'translateX(0)';
+        card.style.opacity = '1';
+
+        setTimeout(() => {
+          animandoTarjeta = false;
+        }, 240);
+      }, 180);
+    }
+
     function inicializarGestosTarjeta() {
       const card = document.getElementById('card-viewer');
       let startX = 0;
@@ -566,7 +603,7 @@
       let isSwiping = false;
 
       card.addEventListener('touchstart', (e) => {
-        if (e.touches.length > 1) return;
+        if (e.touches.length > 1 || animandoTarjeta) return;
         startX = e.touches[0].clientX;
         startY = e.touches[0].clientY;
         currentX = 0;
@@ -575,7 +612,7 @@
       }, { passive: true });
 
       card.addEventListener('touchmove', (e) => {
-        if (e.touches.length > 1) return;
+        if (e.touches.length > 1 || animandoTarjeta) return;
         const diffX = e.touches[0].clientX - startX;
         const diffY = e.touches[0].clientY - startY;
 
@@ -586,17 +623,36 @@
         if (isSwiping) {
           if (e.cancelable) e.preventDefault();
           currentX = diffX;
-          card.style.transform = `translateX(${currentX * 0.45}px) rotate(${currentX * 0.02}deg)`;
+          // Seguimiento lineal directo al dedo sin rotación
+          const opacidad = Math.max(0.5, 1 - Math.abs(currentX) / 450);
+          card.style.transform = `translateX(${currentX}px)`;
+          card.style.opacity = opacidad;
         }
       }, { passive: false });
 
       card.addEventListener('touchend', () => {
-        card.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)';
-        card.style.transform = 'translateX(0) rotate(0deg)';
-        
-        if (isSwiping) {
-          if (currentX < -45) navegarTarjeta(1);
-          else if (currentX > 45) navegarTarjeta(-1);
+        if (!isSwiping) return;
+        const mazo = obtenerMazoFiltrado();
+
+        if (mazo.length > 1 && currentX < -50) {
+          // Deslizó a la izquierda -> Avanza a la siguiente
+          vibrar(10);
+          transicionCarrusel(1, () => {
+            indiceTarjetaActual = (indiceTarjetaActual + 1) % mazo.length;
+            renderizarTarjetaActual();
+          });
+        } else if (mazo.length > 1 && currentX > 50) {
+          // Deslizó a la derecha -> Retrocede a la anterior
+          vibrar(10);
+          transicionCarrusel(-1, () => {
+            indiceTarjetaActual = (indiceTarjetaActual - 1 + mazo.length) % mazo.length;
+            renderizarTarjetaActual();
+          });
+        } else {
+          // No alcanzó distancia suficiente -> Regresa elásticamente al centro
+          card.style.transition = 'transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease';
+          card.style.transform = 'translateX(0)';
+          card.style.opacity = '1';
         }
         isSwiping = false;
         currentX = 0;
@@ -670,21 +726,25 @@
     }
 
     function navegarTarjeta(direccion) {
-      vibrar(10);
       const mazo = obtenerMazoFiltrado();
-      if (mazo.length === 0) return;
-      indiceTarjetaActual = (indiceTarjetaActual + direccion + mazo.length) % mazo.length;
-      renderizarTarjetaActual();
+      if (mazo.length <= 1) return;
+      vibrar(10);
+      transicionCarrusel(direccion, () => {
+        indiceTarjetaActual = (indiceTarjetaActual + direccion + mazo.length) % mazo.length;
+        renderizarTarjetaActual();
+      });
     }
 
     function tarjetaAleatoria() {
-      vibrar(15);
       const mazo = obtenerMazoFiltrado();
       if (mazo.length <= 1) return;
+      vibrar(15);
       let nuevo;
       do { nuevo = Math.floor(Math.random() * mazo.length); } while (nuevo === indiceTarjetaActual);
-      indiceTarjetaActual = nuevo;
-      renderizarTarjetaActual();
+      transicionCarrusel(1, () => {
+        indiceTarjetaActual = nuevo;
+        renderizarTarjetaActual();
+      });
     }
 
     function toggleFavoritaActual() {
