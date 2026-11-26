@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Libre VO2">
+  <title>Libre VO2</title>
+  
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj48cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgcng9IjExMiIgZmlsbD0iIzAyODRjNyIvPjx0ZXh0IHg9IjI1NiIgeT0iMzIwIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIyMDAiIGZvbnQtd2VpZ2h0PSJib2xkIiBmaWxsPSJ3aGl0ZSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+Vk8yPC90ZXh0Pjwvc3ZnPg==">
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    /* REGLAS DE COMPORTAMIENTO NATIVO */
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      overscroll-behavior-y: none; /* Bloquea el rebote elástico de navegador */
+      -webkit-user-select: none;   /* Evita seleccionar texto al tocar */
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+    }
+
+    /* Permitir escribir solo en campos de texto */
+    input, textarea {
+      -webkit-user-select: text;
+      user-select: text;
+    }
+
+    /* Respeto a Safe Areas (Notch e Isla Dinámica en iOS) */
+    header {
+      padding-top: max(0.75rem, env(safe-area-inset-top));
+    }
+    nav {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+    main {
+      padding-bottom: calc(95px + env(safe-area-inset-bottom));
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Física de deslizamiento de tarjetas */
+    #card-viewer {
+      touch-action: pan-y;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+  </style>
+</head>
+<body class="antialiased">
+
+  <!-- HEADER NATIVO -->
+  <header class="bg-white/95 backdrop-blur-md sticky top-0 z-30 border-b border-slate-200/80 px-4 pb-3">
+    <div class="max-w-md mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-sky-500 to-emerald-400 flex items-center justify-center text-white font-extrabold text-xs shadow-sm">
+          VO₂
+        </div>
+        <span class="font-extrabold text-lg tracking-tight text-slate-900">Libre<span class="text-sky-600">VO2</span></span>
+      </div>
+      <span id="header-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-sky-100 text-sky-700">
+        Fase 1: Preparación
+      </span>
+    </div>
+  </header>
+
+  <!-- CONTENEDOR DE VISTAS -->
+  <main class="max-w-md mx-auto px-4 pt-4">
+    
+    <!-- ================= 1. HOY (MAZO DE TARJETAS) ================= -->
+    <section id="view-hoy" class="space-y-4">
+      
+      <!-- Switch Segmentado estilo iOS -->
+      <div class="bg-slate-200/80 p-1 rounded-xl grid grid-cols-2 gap-1">
+        <button onclick="cambiarFase('preparacion')" id="btn-fase-prep" class="py-2 px-3 rounded-lg text-xs font-bold transition-all">
+          Fase 1: Preparándome
+        </button>
+        <button onclick="cambiarFase('libre')" id="btn-fase-libre" class="py-2 px-3 rounded-lg text-xs font-bold transition-all">
+          Fase 2: Ya soy Libre ✨
+        </button>
+      </div>
+
+      <!-- Tarjeta del Día -->
+      <div class="bg-gradient-to-br from-sky-600 to-cyan-600 rounded-2xl p-4 text-white shadow-sm">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[10px] uppercase tracking-wider font-extrabold bg-white/20 px-2 py-0.5 rounded-md">
+            ☀️ Enfoque del Día
+          </span>
+          <span id="daily-card-tag" class="text-[11px] text-sky-100 font-medium"></span>
+        </div>
+        <h3 id="daily-card-title" class="font-bold text-base mb-1"></h3>
+        <p id="daily-card-text" class="text-xs text-sky-50 leading-relaxed"></p>
+      </div>
+
+      <!-- Filtros Horizontales -->
+      <div class="flex gap-2 overflow-x-auto no-scrollbar py-1">
+        <button onclick="filtrarMazo('Todas')" data-filtro="Todas" class="filtro-btn whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white transition">Todas (48)</button>
+        <button onclick="filtrarMazo('Desprogramación')" data-filtro="Desprogramación" class="filtro-btn whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 transition">Desprogramación</button>
+        <button onclick="filtrarMazo('Deporte & VO2')" data-filtro="Deporte & VO2" class="filtro-btn whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 transition">Deporte & VO2</button>
+        <button onclick="filtrarMazo('Libertad')" data-filtro="Libertad" class="filtro-btn whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 transition">Libertad</button>
+        <button onclick="filtrarMazo('Favoritas')" data-filtro="Favoritas" class="filtro-btn whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 transition">★ Favoritas</button>
+      </div>
+
+      <!-- Visor Táctil de Tarjeta (Soporta Swipe) -->
+      <div id="card-viewer" class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200/80 min-h-[260px] flex flex-col justify-between relative overflow-hidden">
+        <div>
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2">
+              <span id="card-mazo" class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700"></span>
+              <span id="card-tag" class="text-xs font-medium text-slate-400"></span>
+            </div>
+            <button onclick="toggleFavoritaActual()" id="btn-fav" class="text-2xl leading-none text-slate-300 active:scale-125 transition-transform">
+              ★
+            </button>
+          </div>
+          <h2 id="card-title" class="text-xl font-extrabold text-slate-900 mb-3 leading-snug"></h2>
+          <p id="card-text" class="text-slate-600 text-sm leading-relaxed"></p>
+        </div>
+
+        <div class="pt-5 mt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400 font-medium">
+          <span id="card-counter">1 / 48</span>
+          <span class="text-[11px] text-slate-300">Desliza ↔ para cambiar</span>
+          <span id="card-id-label">#1</span>
+        </div>
+      </div>
+
+      <!-- Controles Táctiles -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <button onclick="navegarTarjeta(-1)" class="bg-white border border-slate-200 active:bg-slate-100 active:scale-95 text-slate-700 font-semibold py-3 rounded-2xl text-sm shadow-sm transition">
+          ← Anterior
+        </button>
+        <button onclick="tarjetaAleatoria()" class="bg-sky-50 border border-sky-200 active:bg-sky-100 active:scale-95 text-sky-700 font-bold py-3 rounded-2xl text-sm shadow-sm transition">
+          🎲 Aleatoria
+        </button>
+        <button onclick="navegarTarjeta(1)" class="bg-slate-900 active:bg-slate-700 active:scale-95 text-white font-semibold py-3 rounded-2xl text-sm shadow-sm transition">
+          Siguiente →
+        </button>
+      </div>
+    </section>
+
+    <!-- ================= 2. SOS (RESCATE INMEDIATO) ================= -->
+    <section id="view-sos" class="hidden space-y-5">
+      <div class="text-center py-2">
+        <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold mb-2">Desactivador de Reflejos</span>
+        <h2 class="text-2xl font-extrabold text-slate-900">¿Qué disparador sientes?</h2>
+        <p class="text-xs text-slate-500 mt-1">Toca una situación para desactivar el impulso al instante.</p>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3">
+        <button onclick="abrirModalSOS('Estrés / Trabajo')" class="bg-white active:scale-98 border border-slate-200 p-5 rounded-2xl shadow-sm flex items-center gap-4 text-left transition">
+          <div class="w-12 h-12 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center text-2xl shrink-0">⚡</div>
+          <div>
+            <h3 class="font-bold text-slate-900 text-base">Estrés / Trabajo</h3>
+            <p class="text-xs text-slate-500">Presión laboral, discusiones o ansiedad.</p>
+          </div>
+        </button>
+
+        <button onclick="abrirModalSOS('Después de Comer')" class="bg-white active:scale-98 border border-slate-200 p-5 rounded-2xl shadow-sm flex items-center gap-4 text-left transition">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl shrink-0">🍽️</div>
+          <div>
+            <h3 class="font-bold text-slate-900 text-base">Después de Comer</h3>
+            <p class="text-xs text-slate-500">Sobremesa y cierre de digestión.</p>
+          </div>
+        </button>
+
+        <button onclick="abrirModalSOS('Café / Alcohol')" class="bg-white active:scale-98 border border-slate-200 p-5 rounded-2xl shadow-sm flex items-center gap-4 text-left transition">
+          <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl shrink-0">☕</div>
+          <div>
+            <h3 class="font-bold text-slate-900 text-base">Café / Alcohol</h3>
+            <p class="text-xs text-slate-500">Mañanas con cafeína o reuniones sociales.</p>
+          </div>
+        </button>
+
+        <button onclick="abrirModalSOS('Aburrimiento / Pausa')" class="bg-white active:scale-98 border border-slate-200 p-5 rounded-2xl shadow-sm flex items-center gap-4 text-left transition">
+          <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-2xl shrink-0">🌬️</div>
+          <div>
+            <h3 class="font-bold text-slate-900 text-base">Aburrimiento / Pausa</h3>
+            <p class="text-xs text-slate-500">Tráfico, esperas o descansos de 5 minutos.</p>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- ================= 3. PROGRESO & VO2 ================= -->
+    <section id="view-progreso" class="hidden space-y-5">
+      
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-bold text-slate-400 uppercase">Estado Biológico</p>
+          <h2 id="progreso-status-title" class="text-lg font-extrabold text-emerald-600">Regeneración Activa</h2>
+          <p id="progreso-status-sub" class="text-xs text-slate-500 mt-0.5">Optimizando capacidad aeróbica.</p>
+        </div>
+        <div class="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-xl">
+          🫀
+        </div>
+      </div>
+
+      <!-- Ganancias Biológicas -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+        <h3 class="font-bold text-slate-900 text-sm">📈 Ganancias Biológicas Activas</h3>
+
+        <div>
+          <div class="flex justify-between text-xs font-semibold mb-1">
+            <span class="text-slate-700">Eliminación de nicotina (Meta: 72h)</span>
+            <span id="pct-nicotina" class="text-sky-600 font-bold">0%</span>
+          </div>
+          <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+            <div id="bar-nicotina" class="bg-sky-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1">97% eliminada a las primeras 8 horas.</p>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-semibold mb-1">
+            <span class="text-slate-700">Expulsión de CO y oxigenación (48h)</span>
+            <span id="pct-oxigeno" class="text-emerald-600 font-bold">0%</span>
+          </div>
+          <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+            <div id="bar-oxigeno" class="bg-emerald-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1">Hemoglobina transportando oxígeno puro.</p>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-semibold mb-1">
+            <span class="text-slate-700">Vasodilatación y pulso en reposo (14d)</span>
+            <span id="pct-cardio" class="text-cyan-600 font-bold">0%</span>
+          </div>
+          <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+            <div id="bar-cardio" class="bg-cyan-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1">Mejor irrigación muscular y recuperación.</p>
+        </div>
+
+        <div>
+          <div class="flex justify-between text-xs font-semibold mb-1">
+            <span class="text-slate-700">Capacidad pulmonar y VO₂ Max (60d)</span>
+            <span id="pct-vo2" class="text-indigo-600 font-bold">0%</span>
+          </div>
+          <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+            <div id="bar-vo2" class="bg-indigo-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1">Cilios activos y techo aeróbico en ascenso.</p>
+        </div>
+      </div>
+
+      <!-- Alcancía Deportiva -->
+      <div class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-5 text-white shadow-sm">
+        <div class="flex justify-between items-start mb-2">
+          <div>
+            <span class="text-[10px] uppercase tracking-wider font-extrabold bg-white/20 px-2 py-0.5 rounded">Alcancía Deportiva</span>
+            <h3 id="meta-nombre-display" class="text-lg font-extrabold mt-1">Zapatillas Running</h3>
+          </div>
+          <div class="text-right">
+            <span id="dinero-ahorrado" class="text-2xl font-black">$0.00</span>
+            <p id="meta-costo-display" class="text-xs text-emerald-100">Meta: $150</p>
+          </div>
+        </div>
+        <div class="w-full bg-black/20 rounded-full h-3 overflow-hidden mt-3">
+          <div id="bar-alcancia" class="bg-white h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <p id="pct-alcancia-texto" class="text-xs text-emerald-50 mt-2 font-medium text-right">0% completado</p>
+      </div>
+
+      <!-- Ajustes -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-3">
+        <h3 class="font-bold text-slate-900 text-sm">⚙️ Ajustes de Medición</h3>
+        
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Fecha y hora de última dosis</label>
+          <input type="datetime-local" id="input-fecha" onchange="guardarConfiguracion()" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5 bg-slate-50">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Gasto semanal ($)</label>
+            <input type="number" id="input-gasto" min="0" step="1" onchange="guardarConfiguracion()" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5 bg-slate-50">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Costo meta ($)</label>
+            <input type="number" id="input-meta-costo" min="1" step="1" onchange="guardarConfiguracion()" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5 bg-slate-50">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nombre de tu meta deportiva</label>
+          <input type="text" id="input-meta-nombre" placeholder="Ej. Zapatillas Running" onchange="guardarConfiguracion()" class="w-full text-sm border border-slate-300 rounded-xl px-3 py-2.5 bg-slate-50">
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 4. RITUAL & BITÁCORA ================= -->
+    <section id="view-ritual" class="hidden space-y-6">
+      
+      <!-- Checklist RATIONALIZED -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-sky-100 text-sky-700">Capítulo 19</span>
+        <h2 class="text-lg font-extrabold text-slate-900 mt-1">Checklist R-A-T-I-O-N-A-L-I-Z-E-D</h2>
+        <p class="text-xs text-slate-500">Verifica tu claridad mental antes de sellar tu última dosis.</p>
+
+        <div id="checklist-container" class="space-y-2.5 my-4"></div>
+
+        <button onclick="sellarLibertad()" class="w-full bg-gradient-to-r from-sky-600 to-emerald-500 active:scale-98 text-white font-extrabold py-3.5 rounded-2xl shadow-sm transition text-sm">
+          ✨ Sellar mi Libertad (Iniciar Fase 2)
+        </button>
+      </div>
+
+      <!-- Mi Registro en Pasado -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <div>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100 text-emerald-700">Capítulo 20</span>
+            <h3 class="text-base font-extrabold text-slate-900 mt-1">Mi Registro en Pasado</h3>
+          </div>
+          <span id="save-status" class="text-[11px] font-semibold text-emerald-600 opacity-0 transition-opacity">Guardado ✓</span>
+        </div>
+        <p class="text-xs text-slate-500 mb-3">Escribe en tiempo pasado todo lo que detestabas de depender de la nicotina.</p>
+        <textarea id="bitacora-texto" rows="5" oninput="guardarBitacora()" placeholder="Antes, cuando dependía de la nicotina..." class="w-full text-sm border border-slate-200 rounded-xl p-3 bg-slate-50 focus:bg-white focus:outline-none focus:border-sky-500 leading-relaxed"></textarea>
+      </div>
+
+      <!-- Gestión de Memoria -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-3">
+        <h3 class="font-bold text-slate-900 text-sm">💾 Gestión de Memoria (Backup)</h3>
+        <p class="text-xs text-slate-500">Exporta o restaura tus datos si cambias de teléfono.</p>
+        
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="exportarBackup()" class="bg-slate-900 active:scale-95 text-white text-xs font-bold py-3 px-3 rounded-xl transition">
+            ⬇ Exportar JSON
+          </button>
+          <button onclick="document.getElementById('import-area').classList.toggle('hidden')" class="bg-slate-100 active:scale-95 text-slate-700 border border-slate-200 text-xs font-bold py-3 px-3 rounded-xl transition">
+            ⬆ Importar JSON
+          </button>
+        </div>
+
+        <div id="import-area" class="hidden pt-2 space-y-2">
+          <textarea id="import-json-input" rows="3" placeholder="Pega aquí el código JSON..." class="w-full text-xs font-mono border border-slate-300 rounded-xl p-2.5"></textarea>
+          <button onclick="importarBackup()" class="w-full bg-sky-600 text-white text-xs font-bold py-2.5 rounded-xl">
+            Restaurar Datos
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL PANTALLA COMPLETA SOS -->
+  <div id="modal-sos" class="fixed inset-0 bg-slate-900/95 backdrop-blur-md z-50 hidden flex-col justify-between p-5 text-white overflow-y-auto">
+    <div class="max-w-md mx-auto w-full pt-safe">
+      <div class="flex items-center justify-between pb-4 border-b border-white/10">
+        <div>
+          <span class="text-[10px] uppercase tracking-widest text-sky-400 font-bold">Protocolo de Claridad</span>
+          <h2 id="modal-sos-titulo" class="text-xl font-extrabold text-white">Disparador</h2>
+        </div>
+        <button onclick="cerrarModalSOS()" class="w-9 h-9 rounded-full bg-white/15 active:scale-90 flex items-center justify-center text-lg font-bold">
+          ✕
+        </button>
+      </div>
+
+      <div id="modal-sos-cards" class="space-y-4 my-5"></div>
+
+      <button onclick="cerrarModalSOS()" class="w-full bg-emerald-500 active:scale-98 text-slate-950 font-extrabold py-3.5 rounded-2xl text-sm shadow-lg transition mb-6">
+        Entendido, soy libre ✓
+      </button>
+    </div>
+  </div>
+
+  <!-- BARRA DE NAVEGACIÓN INFERIOR NATIVA -->
+  <nav class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200/90 z-40 px-2 pt-1.5">
+    <div class="max-w-md mx-auto grid grid-cols-4 gap-1">
+      <button onclick="cambiarTab('hoy')" id="nav-hoy" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-sky-600 font-bold">
+        <span class="text-xl mb-0.5">🗂️</span>
+        <span class="text-[10px]">HOY</span>
+      </button>
+      
+      <button onclick="cambiarTab('sos')" id="nav-sos" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-400 font-medium">
+        <span class="text-xl mb-0.5">🆘</span>
+        <span class="text-[10px]">SOS</span>
+      </button>
+
+      <button onclick="cambiarTab('progreso')" id="nav-progreso" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-400 font-medium">
+        <span class="text-xl mb-0.5">⚡</span>
+        <span class="text-[10px]">PROGRESO</span>
+      </button>
+
+      <button onclick="cambiarTab('ritual')" id="nav-ritual" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-400 font-medium">
+        <span class="text-xl mb-0.5">🧭</span>
+        <span class="text-[10px]">RITUAL</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // =========================================================================
+    // 1. BASE DE DATOS DE LAS 48 TARJETAS
+    // =========================================================================
+    const TARJETAS_DB = [
+      {"id": 1, "mazo": "Desprogramación", "tag": "Regla de Oro", "titulo": "No reduzcas antes de tiempo", "texto": "No intentes fumar o vapear menos mientras te preparas. Cortar antes de tiempo usa fuerza de voluntad y crea sensación de sacrificio. Sigue normal hasta tener la certeza mental."},
+      {"id": 2, "mazo": "Desprogramación", "tag": "Regla de Oro", "titulo": "Mente abierta (Deslavado de cerebro)", "texto": "No te vamos a lavar el cerebro; vamos a revertir el lavado de cerebro que la industria y la sociedad te hicieron desde niño. Cuestiona todo lo que crees sobre la nicotina."},
+      {"id": 3, "mazo": "Desprogramación", "tag": "Regla de Oro", "titulo": "Hazlo por ti, no por otros", "texto": "Dejarlo por tu pareja, hijos o dinero crea sensación de sacrificio. Hazlo por la razón más egoísta y poderosa: tú vas a disfrutar mucho más tu vida siendo libre."},
+      {"id": 4, "mazo": "Desprogramación", "tag": "Regla de Oro", "titulo": "Cero tácticas de miedo", "texto": "El miedo genera estrés, y el adicto responde al estrés buscando nicotina. No lo dejas por miedo a enfermarte, sino porque descubriste que la nicotina no hace absolutamente nada por ti."},
+      {"id": 5, "mazo": "Desprogramación", "tag": "Los 2 Monstruos", "titulo": "1% Físico, 99% Mental", "texto": "La abstinencia física de la nicotina es tan leve que ni siquiera te despierta mientras duermes. El sufrimiento real viene del pánico mental de 'quiero una calada y no puedo darla'."},
+      {"id": 6, "mazo": "Desprogramación", "tag": "Los 2 Monstruos", "titulo": "El Pequeño Monstruo", "texto": "Al meter nicotina por primera vez creaste un parásito químico en tu cuerpo. Cuando baja la nicotina en sangre, el monstruo pide comida. Matarlo de hambre toma solo 3 días."},
+      {"id": 7, "mazo": "Desprogramación", "tag": "Los 2 Monstruos", "titulo": "El Gran Monstruo", "texto": "Vive en tu mente. Es la creencia falsa de que la nicotina es un apoyo o un placer. Es quien convierte un ligero vacío estomacal en desesperación. Mátalo con la verdad y dejarlo será fácil."},
+      {"id": 8, "mazo": "Desprogramación", "tag": "Los 2 Monstruos", "titulo": "El único objetivo real", "texto": "Cuando fumas o vapeas, no buscas un subidón. Solo intentas aliviar el malestar que te dejó la calada anterior para volver a sentirte como se siente un no-fumador todo el día."},
+      {"id": 9, "mazo": "Desprogramación", "tag": "Analogías", "titulo": "Los zapatos apretados", "texto": "Fumar o vapear para sentir 'alivio' es exactamente igual que usar zapatos dos tallas más pequeños todo el día solo por el placer de quitártelos en la noche. ¿Por qué ponerte los zapatos en primer lugar?"},
+      {"id": 10, "mazo": "Desprogramación", "tag": "Analogías", "titulo": "El ladrón de los $100", "texto": "La nicotina es un estafador que te roba $100 de bienestar de tu cuenta y luego te devuelve $10 en forma de calada. No le des las gracias por los $10; date cuenta de que te sigue robando $90."},
+      {"id": 11, "mazo": "Desprogramación", "tag": "Analogías", "titulo": "La planta carnívora", "texto": "La nicotina atrae como el néctar dulce en el borde de una planta carnívora. Crees que tienes el control y puedes volar cuando quieras, hasta que resbalas al fondo. La diferencia es que tú puedes salir cuando quieras."},
+      {"id": 12, "mazo": "Desprogramación", "tag": "Analogías", "titulo": "La pomada para el herpes", "texto": "Imagina una pomada que alivia una llaga, pero hace que vuelva más grande. Cuando descubres que la pomada causa la llaga, ¿necesitas fuerza de voluntad para tirarla a la basura? No, la tiras con alegría."},
+      {"id": 13, "mazo": "Desprogramación", "tag": "Analogías", "titulo": "El círculo de tiza", "texto": "Existe una tribu que cree que si dibujas un círculo de tiza alrededor de alguien, no puede salir. No hay muros ni rejas; la prisión es mental. Tú eres tu propio carcelero y tienes la llave en la mano."},
+      {"id": 14, "mazo": "Desprogramación", "tag": "Mitos", "titulo": "El mito del estrés", "texto": "La nicotina no calma los nervios; los destruye. El adicto carga con el estrés normal de la vida más el estrés constante de la abstinencia. Al dejarla, tu nivel base de estrés cae en picada."},
+      {"id": 15, "mazo": "Desprogramación", "tag": "Mitos", "titulo": "El mito de la concentración", "texto": "¿Cómo puede la misma droga distraerte del estrés y ayudarte a concentrarte? La nicotina es una distracción constante. Un no-fumador no pierde energía mental pensando cuándo será su próxima dosis."},
+      {"id": 16, "mazo": "Desprogramación", "tag": "Mitos", "titulo": "El mito del aburrimiento", "texto": "Inhalar vapor o humo repetidamente es una de las actividades más aburridas del planeta. El aburrimiento se quita haciendo algo interesante, no metiendo toxinas a tus pulmones."},
+      {"id": 17, "mazo": "Desprogramación", "tag": "Mitos", "titulo": "El mito del peso", "texto": "La abstinencia de nicotina se siente idéntica al hambre. Si dejas de fumar con fuerza de voluntad, comes para llenar el vacío. Si lo dejas sabiendo que no sacrificas nada, no necesitas sustituirlo con comida."},
+      {"id": 18, "mazo": "Desprogramación", "tag": "Mitos", "titulo": "No existe la 'personalidad adictiva'", "texto": "No te enganchaste por un defecto genético o de carácter. Te enganchaste porque probaste la droga más adictiva del mundo. Cualquiera cae en la trampa, y cualquiera puede escapar."},
+      {"id": 19, "mazo": "SOS", "tag": "Estrés / Trabajo", "titulo": "La crisis real", "texto": "Piensa en la última vez que tuviste un problema grave y fumaste/vapeaste. ¿La nicotina arregló el problema? No. Solo le sumó ansiedad química a un mal momento. Enfrenta el problema con la mente limpia."},
+      {"id": 20, "mazo": "SOS", "tag": "Estrés / Trabajo", "titulo": "Un no-fumador bajo presión", "texto": "Millones de personas enfrentan crisis laborales y personales cada día sin nicotina y las resuelven mejor porque no tienen el sistema nervioso alterado por un estimulante venenoso."},
+      {"id": 21, "mazo": "SOS", "tag": "Estrés / Trabajo", "titulo": "El reflejo condicionado", "texto": "Tu cerebro asoció 'estrés = buscar dosis' porque antes aliviabas la abstinencia en medio del problema. Hoy rompes ese cableado: respira profundo y celebra que no eres esclavo."},
+      {"id": 22, "mazo": "SOS", "tag": "Después de Comer", "titulo": "El cierre de la comida", "texto": "Un no-fumador termina de comer y se siente satisfecho y pleno. Tú solo sentías urgencia por fumar porque llevabas 40 minutos en abstinencia durante la comida. Hoy disfrutas el sabor real de tu comida."},
+      {"id": 23, "mazo": "SOS", "tag": "Después de Comer", "titulo": "Digestión y energía", "texto": "Sin nicotina contrayendo tus vasos sanguíneos justo después de comer, tu flujo sanguíneo trabaja mejor en la digestión y evitas ese bajón de letargo artificial."},
+      {"id": 24, "mazo": "SOS", "tag": "Después de Comer", "titulo": "No interrumpas el momento", "texto": "Antes tenías que apurar el final de una buena charla en la mesa para ir a buscar tu dosis. Ahora eres dueño de tu tiempo y disfrutas la sobremesa sin interrupciones."},
+      {"id": 25, "mazo": "SOS", "tag": "Café / Alcohol", "titulo": "El café sabe mejor solo", "texto": "La nicotina anula tus papilas gustativas y multiplica el efecto nervioso de la cafeína. Tu café de la mañana ahora es un momento de energía limpia, sin taquicardia innecesaria."},
+      {"id": 26, "mazo": "SOS", "tag": "Café / Alcohol", "titulo": "Salir a tomar algo", "texto": "Si sales con amigos y tomas una copa, no necesitas 'aguantar' las ganas. Recuerda: el alcohol no te pide nicotina; es tu memoria asociativa. Diviértete sabiendo que mañana despertarás sin resaca de nicotina."},
+      {"id": 27, "mazo": "SOS", "tag": "Café / Alcohol", "titulo": "La trampa de 'solo una calada'", "texto": "En una reunión social, el mayor peligro es creer que puedes dar 'solo una'. No existe una sola calada; existe una cadena de cien mil caladas y volver a la esclavitud."},
+      {"id": 28, "mazo": "SOS", "tag": "Aburrimiento / Pausa", "titulo": "El descanso real", "texto": "Si sales a tomar un descanso en el trabajo, haz una 'pausa sin humo'. Lo que disfrutabas era desconectar 5 minutos del trabajo, no inhalar químicos. Sal, respira aire puro y vuelve renovado."},
+      {"id": 29, "mazo": "SOS", "tag": "Aburrimiento / Pausa", "titulo": "El tráfico y las esperas", "texto": "Estar atrapado en el tráfico es igual de aburrido fumando o sin fumar. La diferencia es que ahora no estás envenenando el aire dentro de tu propio auto ni gastando dinero por aburrimiento."},
+      {"id": 30, "mazo": "SOS", "tag": "Aburrimiento / Pausa", "titulo": "Tu cuerpo pide movimiento", "texto": "Cuando sientas ese impulso en un rato libre, es tu energía natural pidiendo salir. Haz 10 sentadillas, estira la espalda o toma agua fría. Tu cuerpo está despertando."},
+      {"id": 31, "mazo": "Deporte & VO2", "tag": "Detox 8h", "titulo": "Sangre limpia en tiempo récord", "texto": "A las 8 horas de tu última dosis, el 97% de la nicotina ya abandonó tu cuerpo. Tus niveles de oxígeno en sangre comienzan a normalizarse de inmediato."},
+      {"id": 32, "mazo": "Deporte & VO2", "tag": "Detox 24h", "titulo": "Adiós al monóxido de carbono", "texto": "En tus primeras 24 horas libres, tus pulmones expulsan el monóxido de carbono y los residuos volátiles. Tu hemoglobina vuelve a transportar oxígeno puro a cada célula."},
+      {"id": 33, "mazo": "Deporte & VO2", "tag": "Detox 48h", "titulo": "Sentidos en alta definición", "texto": "Tus terminaciones nerviosas empiezan a regenerarse. El olfato y el gusto recuperan su sensibilidad real: la comida sabe mejor y respirar se siente más profundo."},
+      {"id": 34, "mazo": "Deporte & VO2", "tag": "Detox 72h", "titulo": "El Pequeño Monstruo ha muerto", "texto": "A los 3 días tienes 0% de nicotina en tu sistema. La dependencia física desapareció por completo. A partir de hoy, cada día es pura ganancia biológica."},
+      {"id": 35, "mazo": "Deporte & VO2", "tag": "Cardio", "titulo": "Vasodilatación y flujo sanguíneo", "texto": "La nicotina es un vasoconstrictor potente que estrecha tus arterias. Sin ella, tus vasos sanguíneos se relajan, mejorando la irrigación hacia tus músculos cuando entrenas."},
+      {"id": 36, "mazo": "Deporte & VO2", "tag": "Cardio", "titulo": "Frecuencia cardíaca en reposo más baja", "texto": "Tu corazón ya no tiene que latir 10 o 15 veces extra por minuto para compensar el veneno. Tu frecuencia cardíaca en reposo baja y tu variabilidad (HRV) mejora."},
+      {"id": 37, "mazo": "Deporte & VO2", "tag": "Cardio", "titulo": "Menos fatiga prematura", "texto": "En tus entrenamientos de cardio, notarás que tardas más en sentir ese 'ardor' en las piernas. Tus músculos reciben oxígeno de forma más eficiente y producen menos lactato temprano."},
+      {"id": 38, "mazo": "Deporte & VO2", "tag": "Cardio", "titulo": "Recuperación entre series", "texto": "Ya sea corriendo, en bici o haciendo intervalos, tu ritmo cardíaco baja mucho más rápido en los descansos. Tu sistema cardiovascular está recuperando su elasticidad natural."},
+      {"id": 39, "mazo": "Deporte & VO2", "tag": "VO2 Max", "titulo": "Tu techo aeróbico sube", "texto": "El VO2 max mide cuánto oxígeno puede absorber y utilizar tu cuerpo al máximo esfuerzo. Al eliminar la inflamación bronquial y mejorar el intercambio gaseoso, tu VO2 max tiene vía libre para subir."},
+      {"id": 40, "mazo": "Deporte & VO2", "tag": "VO2 Max", "titulo": "Cilios pulmonares activos", "texto": "Los pequeños filamentos que limpian tus vías respiratorias vuelven a moverse con fuerza. Tus pulmones se vuelven más eficientes capturando oxígeno en cada inhalación profunda."},
+      {"id": 41, "mazo": "Deporte & VO2", "tag": "Estructura", "titulo": "Síntesis de colágeno y piel", "texto": "Sin los radicales libres y la falta de oxigenación periférica de la nicotina, tu piel recupera brillo, elasticidad y mejor cicatrización muscular post-entreno."},
+      {"id": 42, "mazo": "Deporte & VO2", "tag": "Estructura", "titulo": "Sueño profundo reparador", "texto": "La nicotina fragmenta el sueño REM y te hace despertar en micro-abstinencia. Ahora duermes más profundo, optimizando la liberación natural de hormona de crecimiento y testosterona."},
+      {"id": 43, "mazo": "Libertad", "tag": "Mentalidad", "titulo": "El puesto de estacionamiento", "texto": "Si un día piensas 'quiero fumar', no te asustes. Es como cuando cambian tu puesto de estacionamiento y por costumbre entras al viejo. No significa que quieras quedarte ahí; simplemente mueve el auto al puesto nuevo y sonríe."},
+      {"id": 44, "mazo": "Libertad", "tag": "Mentalidad", "titulo": "Sacúdete la pelusa", "texto": "Cualquier punzada leve de los primeros días es tan inofensiva como ver una pelusa en tu hombro. No entres en pánico; sacúdetela con tranquilidad y piensa: '¡Qué bien, el monstruo está muriendo!'."},
+      {"id": 45, "mazo": "Libertad", "tag": "Mentalidad", "titulo": "Cuidado con los 'quejumbrosos'", "texto": "Si conoces a alguien que dejó de fumar hace años con fuerza de voluntad y dice 'todavía lo extraño', tenle compasión. Nunca mató al Gran Monstruo mental. Tú no estás haciendo ningún sacrificio."},
+      {"id": 46, "mazo": "Libertad", "tag": "Mentalidad", "titulo": "No hay nada que esperar", "texto": "Con fuerza de voluntad vives mirando el reloj esperando que pase el suplicio. Con este método no esperas nada: ya eres un no-fumador feliz desde el segundo en que apagaste la última dosis."},
+      {"id": 47, "mazo": "Libertad", "tag": "Mentalidad", "titulo": "La envidia de los adictos", "texto": "Cuando veas a alguien vapeando o fumando en la calle bajo el frío o escondiéndose, nunca le tengas envidia. Ellos desearían estar en tus zapatos: libres, con control y sin gastar su dinero en veneno."},
+      {"id": 48, "mazo": "Libertad", "tag": "Mentalidad", "titulo": "Celebra tu libertad", "texto": "Cada vez que te acuerdes de que antes fumabas o vapeabas, en lugar de decir 'no puedo hacerlo', di con entusiasmo: '¡Qué maravilla, ya no tengo que hacerlo! ¡Soy libre!'."}
+    ];
+
+    const CHECKLIST_ITEMS = [
+      { letra: "R", texto: "Reconozco que la nicotina no me da placer ni apoyo real." },
+      { letra: "A", texto: "Acepto que no estoy haciendo ningún sacrificio al dejarla." },
+      { letra: "T", texto: "Tengo claro que solo existe un monstruo físico leve (3 días) y uno mental." },
+      { letra: "I", texto: "Identifico que fumar/vapear solo alivia el malestar de la dosis anterior." },
+      { letra: "O", texto: "Observo a los fumadores/vapeadores con compasión, nunca con envidia." },
+      { letra: "N", texto: "No necesito sustitutos (chicles, parches, dulces) porque no pierdo nada." },
+      { letra: "A", texto: "Asumo que nunca daré 'solo una calada' (la trampa de la cadena)." },
+      { letra: "L", texto: "Libero mi mente de tácticas de miedo; lo hago para disfrutar mi vida." },
+      { letra: "I", texto: "Imagino mi rendimiento deportivo y VO₂ Max subiendo cada semana." },
+      { letra: "Z", texto: "Zanjado el pasado: no esperaré a 'dejar de querer', ya soy libre hoy." },
+      { letra: "E", texto: "Entiendo que cualquier punzada inicial es el monstruo muriendo." },
+      { letra: "D", texto: "Decido celebrar con alegría mi última dosis y mi libertad total." }
+    ];
+
+    // =========================================================================
+    // 2. VIBRACIÓN HÁPTICA NATIVA
+    // =========================================================================
+    function vibrar(ms = 12) {
+      if (navigator.vibrate) navigator.vibrate(ms);
+    }
+
+    // =========================================================================
+    // 3. PERSISTENCIA EN LOCALSTORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'libre_vo2_app_state_v1';
+    const defaultState = {
+      fase: 'preparacion',
+      fechaUltimaDosis: new Date().toISOString(),
+      gastoSemanal: 25,
+      metaDeportiva: { nombre: 'Zapatillas Running', costo: 150 },
+      favoritas: [],
+      checklistRationalized: new Array(12).fill(false),
+      bitacoraPasado: ''
+    };
+
+    let state = (() => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...defaultState, ...JSON.parse(raw) } : { ...defaultState };
+      } catch { return { ...defaultState }; }
+    })();
+
+    let filtroActual = 'Todas';
+    let indiceTarjetaActual = 0;
+
+    function guardarEstado() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    // =========================================================================
+    // 4. NAVEGACIÓN Y GESTOS TÁCTILES (SWIPE)
+    // =========================================================================
+    function cambiarTab(tabId) {
+      vibrar(10);
+      ['hoy', 'sos', 'progreso', 'ritual'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.add('hidden');
+        const btn = document.getElementById(`nav-${v}`);
+        btn.classList.remove('text-sky-600', 'font-bold');
+        btn.classList.add('text-slate-400', 'font-medium');
+      });
+
+      document.getElementById(`view-${tabId}`).classList.remove('hidden');
+      const activeBtn = document.getElementById(`nav-${tabId}`);
+      activeBtn.classList.remove('text-slate-400', 'font-medium');
+      activeBtn.classList.add('text-sky-600', 'font-bold');
+
+      if (tabId === 'progreso') actualizarMetricasProgreso();
+      if (tabId === 'ritual') renderizarChecklist();
+    }
+
+    function cambiarFase(nuevaFase) {
+      vibrar(15);
+      state.fase = nuevaFase;
+      guardarEstado();
+      actualizarUIFase();
+    }
+
+    function actualizarUIFase() {
+      const btnPrep = document.getElementById('btn-fase-prep');
+      const btnLibre = document.getElementById('btn-fase-libre');
+      const badge = document.getElementById('header-badge');
+
+      if (state.fase === 'preparacion') {
+        btnPrep.className = 'py-2 px-3 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition-all';
+        btnLibre.className = 'py-2 px-3 rounded-lg text-xs font-semibold text-slate-500 transition-all';
+        badge.textContent = 'Fase 1: Preparación';
+        badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-sky-100 text-sky-700';
+      } else {
+        btnLibre.className = 'py-2 px-3 rounded-lg text-xs font-bold bg-emerald-500 text-white shadow-sm transition-all';
+        btnPrep.className = 'py-2 px-3 rounded-lg text-xs font-semibold text-slate-500 transition-all';
+        badge.textContent = 'Fase 2: ¡Soy Libre!';
+        badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700';
+      }
+    }
+
+    // Configurar gesto Swipe en la tarjeta
+    function inicializarGestosTarjeta() {
+      const card = document.getElementById('card-viewer');
+      let startX = 0;
+      let currentX = 0;
+
+      card.addEventListener('touchstart', (e) => {
+        startX = e.touches[0].clientX;
+        card.style.transition = 'none';
+      }, { passive: true });
+
+      card.addEventListener('touchmove', (e) => {
+        currentX = e.touches[0].clientX - startX;
+        card.style.transform = `translateX(${currentX * 0.4}px) rotate(${currentX * 0.015}deg)`;
+      }, { passive: true });
+
+      card.addEventListener('touchend', () => {
+        card.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease';
+        card.style.transform = 'translateX(0) rotate(0deg)';
+        
+        if (currentX < -60) navegarTarjeta(1);      // Deslizó a la izquierda -> Siguiente
+        else if (currentX > 60) navegarTarjeta(-1); // Deslizó a la derecha -> Anterior
+        currentX = 0;
+      });
+    }
+
+    // =========================================================================
+    // 5. TARJETAS, FILTROS Y FAVORITAS
+    // =========================================================================
+    function renderizarTarjetaDelDia() {
+      const hoy = new Date();
+      const inicioAnio = new Date(hoy.getFullYear(), 0, 0);
+      const diaDelAnio = Math.floor((hoy - inicioAnio) / (1000 * 60 * 60 * 24));
+      const tarjetaDia = TARJETAS_DB[diaDelAnio % TARJETAS_DB.length];
+
+      document.getElementById('daily-card-tag').textContent = `${tarjetaDia.mazo} • ${tarjetaDia.tag}`;
+      document.getElementById('daily-card-title').textContent = tarjetaDia.titulo;
+      document.getElementById('daily-card-text').textContent = tarjetaDia.texto;
+    }
+
+    function obtenerMazoFiltrado() {
+      if (filtroActual === 'Todas') return TARJETAS_DB;
+      if (filtroActual === 'Favoritas') return TARJETAS_DB.filter(t => state.favoritas.includes(t.id));
+      return TARJETAS_DB.filter(t => t.mazo === filtroActual);
+    }
+
+    function filtrarMazo(categoria) {
+      vibrar(10);
+      filtroActual = categoria;
+      indiceTarjetaActual = 0;
+
+      document.querySelectorAll('.filtro-btn').forEach(btn => {
+        btn.className = btn.dataset.filtro === categoria
+          ? 'filtro-btn whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white transition'
+          : 'filtro-btn whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 transition';
+      });
+      renderizarTarjetaActual();
+    }
+
+    function renderizarTarjetaActual() {
+      const mazo = obtenerMazoFiltrado();
+      const btnFav = document.getElementById('btn-fav');
+
+      if (mazo.length === 0) {
+        document.getElementById('card-mazo').textContent = 'Favoritas';
+        document.getElementById('card-tag').textContent = 'Vacío';
+        document.getElementById('card-title').textContent = 'Aún no tienes tarjetas favoritas';
+        document.getElementById('card-text').textContent = 'Toca la estrella (★) en la esquina superior derecha de cualquier tarjeta para guardarla aquí.';
+        document.getElementById('card-counter').textContent = '0 / 0';
+        document.getElementById('card-id-label').textContent = '-';
+        btnFav.classList.add('hidden');
+        return;
+      }
+
+      btnFav.classList.remove('hidden');
+      indiceTarjetaActual = (indiceTarjetaActual + mazo.length) % mazo.length;
+
+      const tarjeta = mazo[indiceTarjetaActual];
+      const esFav = state.favoritas.includes(tarjeta.id);
+
+      document.getElementById('card-mazo').textContent = tarjeta.mazo;
+      document.getElementById('card-tag').textContent = tarjeta.tag;
+      document.getElementById('card-title').textContent = tarjeta.titulo;
+      document.getElementById('card-text').textContent = tarjeta.texto;
+      document.getElementById('card-counter').textContent = `${indiceTarjetaActual + 1} / ${mazo.length}`;
+      document.getElementById('card-id-label').textContent = `#${tarjeta.id}`;
+
+      btnFav.className = esFav 
+        ? 'text-2xl leading-none text-amber-400 active:scale-125 transition-transform' 
+        : 'text-2xl leading-none text-slate-300 active:scale-125 transition-transform';
+    }
+
+    function navegarTarjeta(direccion) {
+      vibrar(10);
+      const mazo = obtenerMazoFiltrado();
+      if (mazo.length === 0) return;
+      indiceTarjetaActual = (indiceTarjetaActual + direccion + mazo.length) % mazo.length;
+      renderizarTarjetaActual();
+    }
+
+    function tarjetaAleatoria() {
+      vibrar(15);
+      const mazo = obtenerMazoFiltrado();
+      if (mazo.length <= 1) return;
+      let nuevo;
+      do { nuevo = Math.floor(Math.random() * mazo.length); } while (nuevo === indiceTarjetaActual);
+      indiceTarjetaActual = nuevo;
+      renderizarTarjetaActual();
+    }
+
+    function toggleFavoritaActual() {
+      vibrar(20);
+      const mazo = obtenerMazoFiltrado();
+      if (mazo.length === 0) return;
+      const id = mazo[indiceTarjetaActual].id;
+      const idx = state.favoritas.indexOf(id);
+      if (idx === -1) state.favoritas.push(id);
+      else state.favoritas.splice(idx, 1);
+      guardarEstado();
+      renderizarTarjetaActual();
+    }
+
+    // =========================================================================
+    // 6. SOS, PROGRESO & RITUAL
+    // =========================================================================
+    function abrirModalSOS(tagDisparador) {
+      vibrar(20);
+      const tarjetasSOS = TARJETAS_DB.filter(t => t.mazo === 'SOS' && t.tag === tagDisparador);
+      document.getElementById('modal-sos-titulo').textContent = tagDisparador;
+      document.getElementById('modal-sos-cards').innerHTML = tarjetasSOS.map((t, i) => `
+        <div class="bg-white/10 border border-white/15 rounded-2xl p-4">
+          <div class="flex items-center gap-2 mb-1.5">
+            <span class="w-5 h-5 rounded-full bg-sky-400 text-slate-950 font-extrabold text-xs flex items-center justify-center">${i + 1}</span>
+            <h3 class="font-bold text-base text-white">${t.titulo}</h3>
+          </div>
+          <p class="text-sm text-slate-200 leading-relaxed">${t.texto}</p>
+        </div>
+      `).join('');
+
+      const modal = document.getElementById('modal-sos');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function cerrarModalSOS() {
+      vibrar(10);
+      const modal = document.getElementById('modal-sos');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function inicializarInputsProgreso() {
+      const fechaObj = new Date(state.fechaUltimaDosis);
+      const localISOTime = new Date(fechaObj - fechaObj.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      document.getElementById('input-fecha').value = localISOTime;
+      document.getElementById('input-gasto').value = state.gastoSemanal;
+      document.getElementById('input-meta-nombre').value = state.metaDeportiva.nombre;
+      document.getElementById('input-meta-costo').value = state.metaDeportiva.costo;
+    }
+
+    function guardarConfiguracion() {
+      const fechaVal = document.getElementById('input-fecha').value;
+      if (fechaVal) state.fechaUltimaDosis = new Date(fechaVal).toISOString();
+      state.gastoSemanal = parseFloat(document.getElementById('input-gasto').value) || 0;
+      state.metaDeportiva.nombre = document.getElementById('input-meta-nombre').value || 'Meta Deportiva';
+      state.metaDeportiva.costo = parseFloat(document.getElementById('input-meta-costo').value) || 1;
+      guardarEstado();
+      actualizarMetricasProgreso();
+    }
+
+    function actualizarMetricasProgreso() {
+      const horas = state.fase === 'preparacion' ? 0 : Math.max(0, (new Date() - new Date(state.fechaUltimaDosis)) / 3600000);
+      
+      let pctNicotina = 0;
+      if (horas > 0) {
+        pctNicotina = horas <= 8 ? (horas / 8) * 97 : 97 + ((Math.min(horas, 72) - 8) / 64) * 3;
+      }
+      pctNicotina = Math.min(100, Math.round(pctNicotina));
+      const pctOxigeno = Math.min(100, Math.round((horas / 48) * 100));
+      const pctCardio = Math.min(100, Math.round((horas / (14 * 24)) * 100));
+      const pctVo2 = Math.min(100, Math.round((horas / (60 * 24)) * 100));
+
+      document.getElementById('pct-nicotina').textContent = `${pctNicotina}%`;
+      document.getElementById('bar-nicotina').style.width = `${pctNicotina}%`;
+      document.getElementById('pct-oxigeno').textContent = `${pctOxigeno}%`;
+      document.getElementById('bar-oxigeno').style.width = `${pctOxigeno}%`;
+      document.getElementById('pct-cardio').textContent = `${pctCardio}%`;
+      document.getElementById('bar-cardio').style.width = `${pctCardio}%`;
+      document.getElementById('pct-vo2').textContent = `${pctVo2}%`;
+      document.getElementById('bar-vo2').style.width = `${pctVo2}%`;
+
+      document.getElementById('progreso-status-title').textContent = state.fase === 'preparacion' ? 'Listo para Despegar' : 'Regeneración Activa';
+      document.getElementById('progreso-status-sub').textContent = state.fase === 'preparacion' ? 'Sella tu libertad en Ritual para iniciar.' : 'Optimizando capacidad aeróbica.';
+
+      const dineroAhorrado = (horas / 168) * state.gastoSemanal;
+      const pctMeta = Math.min(100, Math.round((dineroAhorrado / state.metaDeportiva.costo) * 100));
+
+      document.getElementById('meta-nombre-display').textContent = state.metaDeportiva.nombre;
+      document.getElementById('meta-costo-display').textContent = `Meta: $${state.metaDeportiva.costo}`;
+      document.getElementById('dinero-ahorrado').textContent = `$${dineroAhorrado.toFixed(2)}`;
+      document.getElementById('bar-alcancia').style.width = `${pctMeta}%`;
+      document.getElementById('pct-alcancia-texto').textContent = `${pctMeta}% completado`;
+    }
+
+    function renderizarChecklist() {
+      document.getElementById('checklist-container').innerHTML = CHECKLIST_ITEMS.map((item, idx) => {
+        const checked = state.checklistRationalized[idx];
+        return `
+          <label class="flex items-start gap-3 p-2.5 rounded-xl border ${checked ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50 border-slate-200/70'} cursor-pointer transition">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleChecklist(${idx})" class="mt-1 w-4 h-4 accent-emerald-600 rounded">
+            <div class="text-xs leading-relaxed">
+              <span class="font-black text-sky-700 mr-1">${item.letra} —</span>
+              <span class="${checked ? 'text-slate-900 font-medium' : 'text-slate-600'}">${item.texto}</span>
+            </div>
+          </label>
+        `;
+      }).join('');
+    }
+
+    function toggleChecklist(idx) {
+      vibrar(12);
+      state.checklistRationalized[idx] = !state.checklistRationalized[idx];
+      guardarEstado();
+      renderizarChecklist();
+    }
+
+    function sellarLibertad() {
+      vibrar([30, 50, 30]);
+      state.fase = 'libre';
+      state.fechaUltimaDosis = new Date().toISOString();
+      guardarEstado();
+      actualizarUIFase();
+      inicializarInputsProgreso();
+      cambiarTab('progreso');
+      alert('¡Felicidades! Has sellado tu libertad. Ya eres un no-fumador feliz.');
+    }
+
+    let timeoutBitacora;
+    function guardarBitacora() {
+      state.bitacoraPasado = document.getElementById('bitacora-texto').value;
+      guardarEstado();
+      const status = document.getElementById('save-status');
+      status.classList.remove('opacity-0');
+      clearTimeout(timeoutBitacora);
+      timeoutBitacora = setTimeout(() => status.classList.add('opacity-0'), 1500);
+    }
+
+    function exportarBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `backup_libre_vo2_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importarBackup() {
+      try {
+        const parsed = JSON.parse(document.getElementById('import-json-input').value.trim());
+        state = { ...defaultState, ...parsed };
+        guardarEstado();
+        inicializarApp();
+        document.getElementById('import-area').classList.add('hidden');
+        document.getElementById('import-json-input').value = '';
+        alert('¡Memoria restaurada con éxito!');
+      } catch { alert('JSON inválido.'); }
+    }
+
+    // =========================================================================
+    // 7. REGISTRO DEL SERVICE WORKER (MODO OFFLINE)
+    // =========================================================================
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    function inicializarApp() {
+      actualizarUIFase();
+      renderizarTarjetaDelDia();
+      renderizarTarjetaActual();
+      inicializarGestosTarjeta();
+      inicializarInputsProgreso();
+      actualizarMetricasProgreso();
+      renderizarChecklist();
+      document.getElementById('bitacora-texto').value = state.bitacoraPasado || '';
+    }
+
+    setInterval(actualizarMetricasProgreso, 60000);
+    window.addEventListener('DOMContentLoaded', inicializarApp);
+  </script>
+</body>
+</html>
