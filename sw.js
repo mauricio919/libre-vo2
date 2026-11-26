@@ -1,4 +1,4 @@
-const CACHE_NAME = 'libre-vo2-nativo-v2';
+const CACHE_NAME = 'libre-vo2-nativo-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
