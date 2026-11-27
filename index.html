@@ -99,7 +99,7 @@
 
       <!-- Filtros Horizontales -->
       <div class="flex gap-2 overflow-x-auto no-scrollbar py-1">
-        <button onclick="filtrarMazo('Todas')" data-filtro="Todas" class="filtro-btn whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white transition">Todas (48)</button>
+        <button onclick="filtrarMazo('Todas')" data-filtro="Todas" class="filtro-btn whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white transition">Todas (120)</button>
         <button onclick="filtrarMazo('Desprogramación')" data-filtro="Desprogramación" class="filtro-btn whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 transition">Desprogramación</button>
         <button onclick="filtrarMazo('Deporte & VO2')" data-filtro="Deporte & VO2" class="filtro-btn whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 transition">Deporte & VO2</button>
         <button onclick="filtrarMazo('Libertad')" data-filtro="Libertad" class="filtro-btn whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 transition">Libertad</button>
@@ -124,7 +124,7 @@
           </div>
 
           <div class="pt-5 mt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400 font-medium">
-            <span id="card-counter">1 / 48</span>
+            <span id="card-counter">1 / 120</span>
             <span class="text-[11px] text-slate-300">Desliza ↔ para cambiar</span>
             <span id="card-id-label">#1</span>
           </div>
@@ -150,7 +150,7 @@
       <div class="text-center py-2">
         <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold mb-2">Desactivador de Reflejos</span>
         <h2 class="text-2xl font-extrabold text-slate-900">¿Qué disparador sientes?</h2>
-        <p class="text-xs text-slate-500 mt-1">Toca una situación para desactivar el impulso al instante.</p>
+        <p class="text-xs text-slate-500 mt-1">Toca una situación para leer sus 6 verdades y desactivar el impulso.</p>
       </div>
 
       <div class="grid grid-cols-1 gap-3">
@@ -411,7 +411,7 @@
 
   <script>
     // =========================================================================
-    // 1. BASE DE DATOS DE LAS 48 TARJETAS
+    // 1. BASE DE DATOS DE LAS 120 TARJETAS
     // =========================================================================
     const TARJETAS_DB = [
       {"id": 1, "mazo": "Desprogramación", "tag": "Regla de Oro", "titulo": "No reduzcas antes de tiempo", "texto": "No intentes fumar o vapear menos mientras te preparas. Cortar antes de tiempo usa fuerza de voluntad y crea sensación de sacrificio. Sigue normal hasta tener la certeza mental."},
@@ -461,7 +461,79 @@
       {"id": 45, "mazo": "Libertad", "tag": "Mentalidad", "titulo": "Cuidado con los 'quejumbrosos'", "texto": "Si conoces a alguien que dejó de fumar hace años con fuerza de voluntad y dice 'todavía lo extraño', tenle compasión. Nunca mató al Gran Monstruo mental. Tú no estás haciendo ningún sacrificio."},
       {"id": 46, "mazo": "Libertad", "tag": "Mentalidad", "titulo": "No hay nada que esperar", "texto": "Con fuerza de voluntad vives mirando el reloj esperando que pase el suplicio. Con este método no esperas nada: ya eres un no-fumador feliz desde el segundo en que apagaste la última dosis."},
       {"id": 47, "mazo": "Libertad", "tag": "Mentalidad", "titulo": "La envidia de los adictos", "texto": "Cuando veas a alguien vapeando o fumando en la calle bajo el frío o escondiéndose, nunca le tengas envidia. Ellos desearían estar en tus zapatos: libres, con control y sin gastar su dinero en veneno."},
-      {"id": 48, "mazo": "Libertad", "tag": "Mentalidad", "titulo": "Celebra tu libertad", "texto": "Cada vez que te acuerdes de que antes fumabas o vapeabas, en lugar de decir 'no puedo hacerlo', di con entusiasmo: '¡Qué maravilla, ya no tengo que hacerlo! ¡Soy libre!'."}
+      {"id": 48, "mazo": "Libertad", "tag": "Mentalidad", "titulo": "Celebra tu libertad", "texto": "Cada vez que te acuerdes de que antes fumabas o vapeabas, en lugar de decir 'no puedo hacerlo', di con entusiasmo: '¡Qué maravilla, ya no tengo que hacerlo! ¡Soy libre!'."},
+      {"id": 49, "mazo": "Desprogramación", "tag": "Dopamina", "titulo": "El secuestro de la dopamina", "texto": "La nicotina libera dopamina artificial en el núcleo accumbens, pero no para darte placer, sino para grabar en tu cerebro la orden: 'repite esta acción la próxima vez que sientas abstinencia'."},
+      {"id": 50, "mazo": "Desprogramación", "tag": "Dopamina", "titulo": "Placeres reales vs. químicos", "texto": "Un no-fumador obtiene dopamina natural de entrenar, comer bien, escuchar música o lograr metas. La nicotina sabotea ese sistema de recompensa haciéndote depender de un dispositivo."},
+      {"id": 51, "mazo": "Desprogramación", "tag": "Mitos", "titulo": "El mito de Sherlock Holmes", "texto": "Mucha gente cree que fumar ayuda a pensar citando a Sherlock Holmes con su pipa. Olvidan un pequeño detalle: Sherlock Holmes es un personaje ficticio. Los genios reales piensan mejor con oxígeno."},
+      {"id": 52, "mazo": "Desprogramación", "tag": "Mitos", "titulo": "La sala de exámenes", "texto": "Un adicto puede pasar 4 horas en un examen o 10 horas en un avión sin desesperarse porque sabe que no es una opción. El pánico solo aparece cuando crees que puedes fumar y te lo prohíbes."},
+      {"id": 53, "mazo": "Desprogramación", "tag": "Analogías", "titulo": "Empujar la puerta por las bisagras", "texto": "Intentar dejarlo con fuerza de voluntad es como intentar abrir una puerta empujando del lado de las bisagras: agota y no funciona. Cambia tu mentalidad y la puerta se abre sin esfuerzo."},
+      {"id": 54, "mazo": "Desprogramación", "tag": "Analogías", "titulo": "El sándwich con sabor a fresa", "texto": "Los sabores dulces del vapeo son solo un disfraz. Un sándwich de estiércol con aroma a fresa y crema sigue siendo estiércol. Cuando ves lo que realmente inhalas, el sabor deja de engañarte."},
+      {"id": 55, "mazo": "Desprogramación", "tag": "La Industria", "titulo": "Willy Wonka psicópata", "texto": "La industria diseñó dispositivos con sabores a algodón de azúcar y frutas con un único propósito: engancharte de por vida para asegurar ingresos recurrentes a costa de tu libertad."},
+      {"id": 56, "mazo": "Desprogramación", "tag": "La Industria", "titulo": "No existe el 'vapeo de dieta'", "texto": "Si la nicotina realmente sirviera para bajar de peso, las tabacaleras lo anunciarían en gigante en cada caja. No lo hacen porque es mentira; de hecho, muchos adictos pesados tienen sobrepeso."},
+      {"id": 57, "mazo": "Desprogramación", "tag": "Mitos", "titulo": "No es un hábito, es adicción", "texto": "Cambiar el orden en que te lavas los dientes es un hábito y se cambia en dos días. Fumar o vapear no es un hábito; es responder a la caída de una droga en sangre cada 30 minutos."},
+      {"id": 58, "mazo": "Desprogramación", "tag": "La Trampa", "titulo": "La ilusión del 'fumador ocasional'", "texto": "Quien fuma o vapea solo los fines de semana sufre más que el adicto diario: pasa toda la semana usando fuerza de voluntad y esperando su dosis, agrandando la ilusión de que es un premio."},
+      {"id": 59, "mazo": "Desprogramación", "tag": "La Trampa", "titulo": "El humo/vapor secreto", "texto": "Esconderse en el baño o vapear a escondidas es la prueba definitiva de que no lo haces por placer, sino por esclavitud. Hoy recuperas tu dignidad y tu orgullo personal."},
+      {"id": 60, "mazo": "Desprogramación", "tag": "Mentalidad", "titulo": "No existe palabra para el 'subidón'", "texto": "El alcohol te pone 'ebrio', el cannabis 'colocado', la cocaína 'acelerado'. ¿Qué palabra existe para el efecto de la nicotina? Ninguna. Ese supuesto 'golpe' de la mañana es solo mareo por intoxicación."},
+      {"id": 61, "mazo": "Desprogramación", "tag": "Sustitutos", "titulo": "Por qué fallan los sustitutos", "texto": "Usar parches, chicles con nicotina o dulces para reemplazar el vapeo mantiene viva la idea de que estás haciendo un sacrificio. No necesitas reemplazar una enfermedad con otra cosa."},
+      {"id": 62, "mazo": "Desprogramación", "tag": "Mentalidad", "titulo": "El miedo al éxito", "texto": "A veces postergamos dejarlo por miedo a no poder disfrutar una fiesta o manejar un mal día. Es miedo al éxito. La realidad es que los buenos días son mejores y los malos son más fáciles sin nicotina."},
+      {"id": 63, "mazo": "Desprogramación", "tag": "Analogías", "titulo": "El ex-convicto", "texto": "Algunos presos reinciden porque temen la libertad y extrañan la 'seguridad' de su celda. La nicotina es una prisión sin barrotes: afuera el aire es limpio y tú tienes el control total."},
+      {"id": 64, "mazo": "Desprogramación", "tag": "Regla de Oro", "titulo": "Sin red de seguridad", "texto": "Un equilibrista profesional no usa red el día del show porque la red siembra la duda de caer. No te digas 'si me cuesta mucho, vuelvo'. Decide con certeza absoluta que se acabó."},
+      {"id": 65, "mazo": "Desprogramación", "tag": "Mitos", "titulo": "La mentira del 'Tío Jack'", "texto": "Siempre alguien cita al 'Tío Jack' que fumó hasta los 85 años sin enfermarse. Usar una excepción para ignorar cómo la nicotina roba tu energía hoy es como apostar tu salud a la lotería."},
+      {"id": 66, "mazo": "Desprogramación", "tag": "La Trampa", "titulo": "Cada calada garantiza la siguiente", "texto": "La nicotina tiene una vida media de apenas 30 a 60 minutos en tu sangre. Cada dosis no apaga el incendio; es gasolina que asegura que en media hora vuelvas a sentir vacío."},
+      {"id": 67, "mazo": "Desprogramación", "tag": "Mentalidad", "titulo": "Los famosos no son cool por vapear", "texto": "Cuando ves a un actor o músico vapeando en una foto, la industria te vende que es atractivo. La verdad es al revés: ellos son atractivos a pesar de ser esclavos de la misma trampa que tú."},
+      {"id": 68, "mazo": "Desprogramación", "tag": "Mentalidad", "titulo": "El fin del autoengaño", "texto": "Los adictos mienten sobre cuánto consumen y fingen que lo disfrutan porque admitir que son esclavos de algo que detestan es humillante. Hoy ya no tienes que mentirte más."},
+      {"id": 69, "mazo": "Desprogramación", "tag": "Regla de Oro", "titulo": "La certeza lo es todo", "texto": "No necesitas esperar semanas para saber si funcionó. En el segundo en que entiendes que la nicotina no aporta nada y tomas tu última dosis, ya eres un no-fumador feliz."},
+      {"id": 70, "mazo": "Desprogramación", "tag": "Analogías", "titulo": "La alarma del vecino", "texto": "Imagina que la alarma del auto de tu vecino suena todo el día y de pronto se apaga. Sientes una paz celestial, pero no es un placer nuevo: es solo el fin de una molestia. Así funciona la nicotina."},
+      {"id": 71, "mazo": "Desprogramación", "tag": "Mitos", "titulo": "Hambre vs. Abstinencia", "texto": "Cuando te da hambre real y tomas agua o esperas unos minutos, la ola pasa. La nicotina te hacía creer que quitaba el hambre, cuando en realidad solo tapaba su propia abstinencia."},
+      {"id": 72, "mazo": "Desprogramación", "tag": "Mentalidad", "titulo": "El regalo de la autonomía", "texto": "Ya no tienes que revisar tus bolsillos antes de salir de casa, calcular si te alcanza la batería o el líquido, ni buscar dónde esconderte para inhalar. Eres 100% dueño de tu tiempo."},
+      {"id": 73, "mazo": "SOS", "tag": "Estrés / Trabajo", "titulo": "El doble problema", "texto": "Cuando tienes un problema en el trabajo y fumas, tienes dos problemas: la tarea difícil y la ansiedad por buscar tu dosis. Sin nicotina, toda tu energía mental va directo a resolver."},
+      {"id": 74, "mazo": "SOS", "tag": "Estrés / Trabajo", "titulo": "Respiración fisiológica", "texto": "Si sientes tensión laboral, haz dos inhalaciones seguidas por la nariz y exhala lento por la boca. Eso activa tu nervio vago y baja tu cortisol real en 15 segundos, algo que la nicotina jamás hizo."},
+      {"id": 75, "mazo": "SOS", "tag": "Estrés / Trabajo", "titulo": "El auto averiado bajo la lluvia", "texto": "Si se te daña el auto bajo la lluvia, vapear no arregla el motor ni seca tu ropa. Solo te mantiene estresado y dependiente. Acepta los días difíciles con la mente clara de un no-adicto."},
+      {"id": 76, "mazo": "SOS", "tag": "Después de Comer", "titulo": "Sabores que habías olvidado", "texto": "Al terminar de comer, quédate un minuto apreciando el sabor real de lo que comiste. Antes tapabas ese placer inmediato con químicos que anestesiaban tu lengua."},
+      {"id": 77, "mazo": "SOS", "tag": "Después de Comer", "titulo": "Sin prisa por escapar", "texto": "Observa a los fumadores en un restaurante: comen apurados para salir a la calle a por su dosis. Tú puedes quedarte cómodo en tu silla disfrutando la compañía sin urgencias."},
+      {"id": 78, "mazo": "SOS", "tag": "Después de Comer", "titulo": "Caminata digestiva de 5 minutos", "texto": "Si después de almorzar sientes el impulso automático de levantarte por costumbre, sal a caminar 5 minutos al aire libre. Ayudas a tu glucosa post-comida y celebras tu libertad."},
+      {"id": 79, "mazo": "SOS", "tag": "Café / Alcohol", "titulo": "El mito de la copa y el humo", "texto": "El alcohol baja tus inhibiciones, no te crea necesidad física de nicotina. Si ves a alguien vapeando en una fiesta, míralo con compasión: sigue atrapado mientras tú disfrutas libre."},
+      {"id": 80, "mazo": "SOS", "tag": "Café / Alcohol", "titulo": "La trampa del 'solo por esta noche'", "texto": "Nadie vuelve a fumar pensando 'quiero ser adicto otros 10 años'. Todos caen con la mentira de 'solo uno esta noche'. Recuerda: esa calada despierta al Pequeño Monstruo al instante."},
+      {"id": 81, "mazo": "SOS", "tag": "Café / Alcohol", "titulo": "Café de atleta", "texto": "La cafeína antes de entrenar mejora tu rendimiento deportivo; la nicotina lo destruye contrayendo tus arterias. Disfruta tu café puro como el combustible limpio que es."},
+      {"id": 82, "mazo": "SOS", "tag": "Aburrimiento / Pausa", "titulo": "Pausa social sin veneno", "texto": "Si tus compañeros salen al área de fumar/vapear, puedes salir con ellos a charlar si quieres. No te pierdes el chisme ni el descanso; solo te ahorras el veneno."},
+      {"id": 83, "mazo": "SOS", "tag": "Aburrimiento / Pausa", "titulo": "El clima juega a tu favor", "texto": "Cuando llueva o haga frío, sonríe pensando en todos los adictos que tienen que salir a la intemperie a tiritar por su dosis mientras tú estás cómodo y libre."},
+      {"id": 84, "mazo": "SOS", "tag": "Aburrimiento / Pausa", "titulo": "Micro-descanso mental", "texto": "Cuando tu cerebro pida un corte en medio de la rutina, mira por la ventana 30 segundos o toma un vaso de agua fría. El descanso real es darle un respiro a la vista, no intoxicarte."},
+      {"id": 85, "mazo": "Deporte & VO2", "tag": "VO2 Max", "titulo": "Difusión alveolar optimizada", "texto": "Al eliminar los aerosoles y el humo, la membrana entre tus alvéolos pulmonares y tus capilares se desinflama. Cada bocanada de aire transfiere más oxígeno a tu sangre arterial."},
+      {"id": 86, "mazo": "Deporte & VO2", "tag": "VO2 Max", "titulo": "Adiós a la carboxihemoglobina", "texto": "El monóxido de carbono tiene 200 veces más afinidad por tu hemoglobina que el oxígeno. Sin él, recuperas hasta un 10-15% de capacidad de transporte de oxígeno en entrenamientos duros."},
+      {"id": 87, "mazo": "Deporte & VO2", "tag": "VO2 Max", "titulo": "Zona 2 más eficiente", "texto": "Tus entrenamientos aeróbicos en Zona 2 ahora son mucho más productivos: puedes mantener un ritmo más rápido con las mismas pulsaciones gracias a la mejora en el gasto cardíaco."},
+      {"id": 88, "mazo": "Deporte & VO2", "tag": "VO2 Max", "titulo": "Umbral de lactato más alto", "texto": "Con mejor suministro de oxígeno mitocondrial, tus músculos tardan más en entrar en deuda de oxígeno. Podrás sostener ritmos exigentes por más tiempo antes de fatigarte."},
+      {"id": 89, "mazo": "Deporte & VO2", "tag": "Cardio", "titulo": "Óxido nítrico y vasodilatación", "texto": "La nicotina daña el endotelio vascular y frena la producción de óxido nítrico. Libre de ella, tus arterias se dilatan mejor durante el ejercicio, mejorando el 'bombeo' y la resistencia."},
+      {"id": 90, "mazo": "Deporte & VO2", "tag": "Cardio", "titulo": "Menor costo cardíaco", "texto": "La nicotina dispara adrenalina innecesaria que sube tu pulso artificialmente. Ahora tu frecuencia cardíaca refleja tu esfuerzo real, permitiéndote entrenar con precisión."},
+      {"id": 91, "mazo": "Deporte & VO2", "tag": "Cardio", "titulo": "Variabilidad de Frecuencia Cardíaca (HRV)", "texto": "Tu sistema nervioso parasimpático (el encargado de la recuperación) deja de estar reprimido por estimulantes constantes. Tu HRV sube y amaneces más recuperado."},
+      {"id": 92, "mazo": "Deporte & VO2", "tag": "Cardio", "titulo": "Respiración diafragmática profunda", "texto": "Sin irritación bronquial ni constricción de las vías aéreas pequeñas, tus pulmones se expanden al 100% en cada zancada o repetición intensa."},
+      {"id": 93, "mazo": "Deporte & VO2", "tag": "Estructura", "titulo": "Biogénesis mitocondrial", "texto": "Las mitocondrias son las centrales de energía de tus células musculares. Sin el estrés oxidativo de la nicotina, responden mucho mejor al estímulo del entrenamiento."},
+      {"id": 94, "mazo": "Deporte & VO2", "tag": "Estructura", "titulo": "Síntesis proteica y reparación", "texto": "Una mejor microcirculación periférica lleva aminoácidos y nutrientes más rápido a las fibras musculares rotas tras entrenar fuerza o cardio intenso."},
+      {"id": 95, "mazo": "Deporte & VO2", "tag": "Estructura", "titulo": "Articulaciones y tendones más sanos", "texto": "La vasoconstricción crónica reduce el flujo sanguíneo a tendones y ligamentos. Al dejar la nicotina, mejoras la irrigación y reduces el riesgo de lesiones por sobreuso."},
+      {"id": 96, "mazo": "Deporte & VO2", "tag": "Estructura", "titulo": "Sistema inmune blindado", "texto": "Los cilios de tu tracto respiratorio vuelven a barrer bacterias y polvo eficazmente. Menos resfriados significa menos semanas perdidas de entrenamiento al año."},
+      {"id": 97, "mazo": "Deporte & VO2", "tag": "Estructura", "titulo": "Hidratación celular real", "texto": "El propilenglicol del vapeo y las toxinas del humo deshidratan tus mucosas y tejidos. Hoy tus células retienen mejor el agua y los electrolitos durante el ejercicio."},
+      {"id": 98, "mazo": "Deporte & VO2", "tag": "Estructura", "titulo": "Densidad ósea protegida", "texto": "La nicotina interfiere con la absorción de calcio y la actividad de los osteoblastos. Tu estructura ósea ahora se fortalece de verdad con cada impacto de tus entrenamientos."},
+      {"id": 99, "mazo": "Deporte & VO2", "tag": "Detox", "titulo": "Limpieza de receptores nicotínicos", "texto": "Durante las primeras semanas, los receptores extra de acetilcolina en tu cerebro se van apagando y normalizando. Tu química cerebral vuelve a su estado natural de fábrica."},
+      {"id": 100, "mazo": "Deporte & VO2", "tag": "Detox", "titulo": "Presión arterial equilibrada", "texto": "Cada calada provocaba picos temporales de presión arterial. Sin esos golpes diarios, tus paredes arteriales agradecen la estabilidad y protegen tu longevidad."},
+      {"id": 101, "mazo": "Deporte & VO2", "tag": "Cardio", "titulo": "El placer de la endorfina real", "texto": "El famoso 'runner's high' (euforia del corredor) es un subidón químico natural y gratuito que el cuerpo libera cuando tienes pulmones limpios para exigirte de verdad."},
+      {"id": 102, "mazo": "Deporte & VO2", "tag": "VO2 Max", "titulo": "Capacidad vital forzada", "texto": "Con el paso de las semanas sin humo ni vapor, tu capacidad vital (el volumen máximo de aire que puedes exhalar) aumenta mediblemente en cualquier prueba de esfuerzo."},
+      {"id": 103, "mazo": "Deporte & VO2", "tag": "Estructura", "titulo": "Energía estable todo el día", "texto": "Se acabaron los picos artificiales seguidos de bajones de letargo cada hora. Tu curva de energía diaria ahora es plana, alta y predecible."},
+      {"id": 104, "mazo": "Deporte & VO2", "tag": "Estructura", "titulo": "Enfoque mental en el entrenamiento", "texto": "Cuando entrenas, tu mente está 100% conectada con el músculo y la respiración, sin prisa por terminar la sesión para ir a buscar una dosis."},
+      {"id": 105, "mazo": "Libertad", "tag": "Mentalidad", "titulo": "El elefante rosa", "texto": "Si te digo 'no pienses en un elefante rosa', es lo primero que imaginas. No luches por 'no pensar' en fumar; cuando venga el pensamiento, míralo y di: '¡Qué suerte que ya soy libre!'."},
+      {"id": 106, "mazo": "Libertad", "tag": "Mentalidad", "titulo": "No culpes a tu libertad por un mal día", "texto": "Todos los seres humanos tienen días malos en el trabajo o discusiones. Si tienes un mal día, nunca se lo achaques a haber dejado la nicotina; lo habrías tenido igual, pero hoy lo manejas mejor."},
+      {"id": 107, "mazo": "Libertad", "tag": "Mentalidad", "titulo": "El momento de la revelación", "texto": "Un día te darás cuenta de que pasaste una jornada entera, una comida o una crisis sin que la nicotina cruzara por tu mente. Ese es el sonido de las cadenas rompiéndose."},
+      {"id": 108, "mazo": "Libertad", "tag": "Mentalidad", "titulo": "La trampa de la semana 3", "texto": "A las tres semanas te sientes tan bien que el Gran Monstruo susurra: 'Ves qué fácil fue, puedes darte un gusto con uno solo'. Recuerda: es una trampa mortal. Nunca mires atrás."},
+      {"id": 109, "mazo": "Libertad", "tag": "Mentalidad", "titulo": "No eres un 'ex-fumador'", "texto": "Un 'ex-fumador' suena a alguien que sigue anhelando algo que perdió. Tú eres un NO-FUMADOR feliz, exactamente igual que antes de probar tu primera calada."},
+      {"id": 110, "mazo": "Libertad", "tag": "Mentalidad", "titulo": "Saliendo del calabozo a la luz", "texto": "Al principio, salir de la adicción se siente como salir de una cueva oscura al sol brillante: entrecierras los ojos por la novedad, pero enseguida disfrutas el aire fresco en la cara."},
+      {"id": 111, "mazo": "Libertad", "tag": "Mentalidad", "titulo": "La mejor inversión financiera", "texto": "Los impuestos y precios de la nicotina solo suben porque los gobiernos y tabacaleras saben que sus clientes son cautivos. Hoy rompiste ese impuesto voluntario a tu libertad."},
+      {"id": 112, "mazo": "Libertad", "tag": "Mentalidad", "titulo": "Ejemplo silencioso", "texto": "No sermonees a amigos que aún fuman o vapean; eso los pone a la defensiva. Tu calma, tu energía en el deporte y tu alegría serán la mejor prueba de que escapar es fácil."},
+      {"id": 113, "mazo": "Libertad", "tag": "Mentalidad", "titulo": "El recuerdo del esclavo", "texto": "Si alguna vez dudas, lee tu bitácora escrita en pasado. Recuerda lo miserable que era depender de un aparato o un cigarrillo para sentirte 'normal'."},
+      {"id": 114, "mazo": "Libertad", "tag": "Mentalidad", "titulo": "Ningún vacío que llenar", "texto": "Dejar la nicotina no deja un vacío en tu vida; la nicotina era quien creaba el vacío cada 30 minutos. Al quitarla, vuelves a estar completo."},
+      {"id": 115, "mazo": "Libertad", "tag": "Mentalidad", "titulo": "Autoestima blindada", "texto": "Pocas cosas fortalecen tanto la confianza en uno mismo como vencer una adicción sin sufrir. Si pudiste escapar de esta trampa mental, puedes conquistar cualquier meta física."},
+      {"id": 116, "mazo": "Libertad", "tag": "Mentalidad", "titulo": "Disfruta el silencio mental", "texto": "Esa voz constante en el fondo de tu cabeza que calculaba cuándo, dónde y cuánto consumir se ha apagado. Disfruta la paz de tener tu mente 100% para ti."},
+      {"id": 117, "mazo": "Libertad", "tag": "Mentalidad", "titulo": "Tu cuerpo es tu templo de alto rendimiento", "texto": "Cada día sin toxinas es un ladrillo más en tu estructura de salud. Estás construyendo una versión más fuerte, rápida y resistente de ti mismo."},
+      {"id": 118, "mazo": "Libertad", "tag": "Mentalidad", "titulo": "Cero nostalgia", "texto": "No hay nada romántico ni especial en inhalar humo o vapor. Fue solo una estafa bien empacada. Hoy te ríes de haber caído y celebras haber despertado."},
+      {"id": 119, "mazo": "Libertad", "tag": "Mentalidad", "titulo": "Cada día cuenta a tu favor", "texto": "No cuentas los días como una condena; los coleccionas como trofeos de bienestar, oxígeno puro y dinero invertido en tus propias pasiones."},
+      {"id": 120, "mazo": "Libertad", "tag": "Mentalidad", "titulo": "¡Yippee! Soy libre", "texto": "Esta es la frase clave del método: cada vez que algo te recuerde tu antigua adicción, sonríe por dentro y repite con convicción: '¡Yippee! ¡Soy libre!'."}
     ];
 
     const CHECKLIST_ITEMS = [
@@ -561,13 +633,11 @@
       }
     }
 
-    // Transición tipo Carrusel: Sale hacia un lado y entra la nueva por el opuesto
     function transicionCarrusel(direccion, callbackCambio) {
       if (animandoTarjeta) return;
       animandoTarjeta = true;
       const card = document.getElementById('card-viewer');
 
-      // 1. La tarjeta actual sale completa hacia izquierda (-105%) o derecha (105%)
       const salidaX = direccion > 0 ? '-105%' : '105%';
       const entradaX = direccion > 0 ? '105%' : '-105%';
 
@@ -576,15 +646,12 @@
       card.style.opacity = '0.2';
 
       setTimeout(() => {
-        // 2. Cambiar el texto y mover la tarjeta al lado opuesto sin transición
         callbackCambio();
         card.style.transition = 'none';
         card.style.transform = `translateX(${entradaX})`;
 
-        // Forzar repintado del navegador
         void card.offsetWidth;
 
-        // 3. Deslizar la tarjeta nueva suavemente hacia el centro
         card.style.transition = 'transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s ease';
         card.style.transform = 'translateX(0)';
         card.style.opacity = '1';
@@ -623,7 +690,6 @@
         if (isSwiping) {
           if (e.cancelable) e.preventDefault();
           currentX = diffX;
-          // Seguimiento lineal directo al dedo sin rotación
           const opacidad = Math.max(0.5, 1 - Math.abs(currentX) / 450);
           card.style.transform = `translateX(${currentX}px)`;
           card.style.opacity = opacidad;
@@ -635,21 +701,18 @@
         const mazo = obtenerMazoFiltrado();
 
         if (mazo.length > 1 && currentX < -50) {
-          // Deslizó a la izquierda -> Avanza a la siguiente
           vibrar(10);
           transicionCarrusel(1, () => {
             indiceTarjetaActual = (indiceTarjetaActual + 1) % mazo.length;
             renderizarTarjetaActual();
           });
         } else if (mazo.length > 1 && currentX > 50) {
-          // Deslizó a la derecha -> Retrocede a la anterior
           vibrar(10);
           transicionCarrusel(-1, () => {
             indiceTarjetaActual = (indiceTarjetaActual - 1 + mazo.length) % mazo.length;
             renderizarTarjetaActual();
           });
         } else {
-          // No alcanzó distancia suficiente -> Regresa elásticamente al centro
           card.style.transition = 'transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease';
           card.style.transform = 'translateX(0)';
           card.style.opacity = '1';
